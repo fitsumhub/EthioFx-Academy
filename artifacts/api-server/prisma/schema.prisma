@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  EDITOR
+  SUPPORT
+}
+
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+  PREMIUM_PLUS
+}
+
+model User {
+  id                String            @id @default(cuid())
+  email             String            @unique
+  passwordHash      String
+  name              String?
+  avatar            String?
+  role              UserRole          @default(USER)
+  subscriptionTier  SubscriptionTier  @default(FREE)
+  subscriptionEnds  DateTime?
+  xp                Int               @default(0)
+  streak            Int               @default(0)
+  lastActiveAt      DateTime          @default(now())
+  biometricEnabled  Boolean           @default(false)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  progress          Progress[]
+  downloads         Download[]
+  payments          Payment[]
+}
+
+model Module {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  slug        String    @unique
+  version     Int       @default(1)
+  order       Int
+  isPublished Boolean   @default(false)
+  isPremium   Boolean   @default(false)
+  thumbnail   String?
+  duration    Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  lessons     Lesson[]
+}
+
+model Lesson {
+  id            String    @id @default(cuid())
+  moduleId      String
+  module        Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title         String
+  slug          String
+  content       Json
+  videoUrl      String?
+  videoDuration Int?
+  order         Int
+  isPremium     Boolean   @default(false)
+  xpReward      Int       @default(10)
+  version       Int       @default(1)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  progress      Progress[]
+  quiz          Quiz?
+}
+
+model Quiz {
+  id           String    @id @default(cuid())
+  lessonId     String    @unique
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions    Json
+  passingScore Int       @default(70)
+  timeLimit    Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Progress {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId     String
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed    Boolean   @default(false)
+  quizScore    Int?
+  quizAttempts Int       @default(0)
+  lastPosition Int       @default(0)
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, lessonId])
+}
+
+model Download {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId     String
+  lesson       Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  downloadedAt DateTime  @default(now())
+  fileSize     Int?
+  isExpired    Boolean   @default(false)
+
+  @@unique([userId, lessonId])
+}
+
+model Payment {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  amount        Float
+  currency      String    @default("USD")
+  planId        String
+  transactionId String    @unique
+  status        String
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model SyncQueue {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action      String
+  payload     Json
+  retries     Int       @default(0)
+  status      String    @default("pending")
+  error       String?
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+}
+

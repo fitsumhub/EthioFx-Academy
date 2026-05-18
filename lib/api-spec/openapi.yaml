@@ -1,0 +1,200 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: admin
+    description: Administration (JWT bearer after login)
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /admin/auth/login:
+    post:
+      operationId: adminAuthLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginRequest"
+      responses:
+        "200":
+          description: Issued JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+        "401":
+          description: Invalid credentials
+        "503":
+          description: Admin auth not configured
+  /admin/me:
+    get:
+      operationId: adminMe
+      tags: [admin]
+      summary: Current admin principal
+      security:
+        - AdminBearer: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMeResponse"
+        "401":
+          description: Missing or invalid token
+  /admin/overview:
+    get:
+      operationId: adminOverview
+      tags: [admin]
+      summary: Dashboard curriculum and system snapshot
+      security:
+        - AdminBearer: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverviewResponse"
+        "401":
+          description: Missing or invalid token
+  /admin/audit:
+    get:
+      operationId: adminAuditList
+      tags: [admin]
+      summary: Recent admin audit events
+      security:
+        - AdminBearer: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAuditListResponse"
+        "401":
+          description: Missing or invalid token
+components:
+  securitySchemes:
+    AdminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    AdminLoginRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+    AdminLoginResponse:
+      type: object
+      required: [token, expiresInSeconds]
+      properties:
+        token:
+          type: string
+        expiresInSeconds:
+          type: number
+    AdminMeResponse:
+      type: object
+      required: [subject, role]
+      properties:
+        subject:
+          type: string
+        role:
+          type: string
+    AdminCurriculumCounts:
+      type: object
+      required:
+        - modules
+        - lessons
+        - libraryItems
+        - signals
+        - badges
+        - premiumPlans
+      properties:
+        modules:
+          type: integer
+        lessons:
+          type: integer
+        libraryItems:
+          type: integer
+        signals:
+          type: integer
+        badges:
+          type: integer
+        premiumPlans:
+          type: integer
+    AdminOverviewResponse:
+      type: object
+      required: [serverTime, health, curriculum, environment]
+      properties:
+        serverTime:
+          type: string
+          format: date-time
+        health:
+          $ref: "#/components/schemas/HealthStatus"
+        curriculum:
+          $ref: "#/components/schemas/AdminCurriculumCounts"
+        environment:
+          type: string
+    AdminAuditEntry:
+      type: object
+      required: [id, createdAt, action]
+      properties:
+        id:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        action:
+          type: string
+        ip:
+          type: string
+          nullable: true
+    AdminAuditListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAuditEntry"

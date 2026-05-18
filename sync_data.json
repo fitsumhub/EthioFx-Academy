@@ -1,0 +1,13 @@
+{
+  "students": [
+    {
+      "id": "sync-test-user",
+      "name": "Mobile Tester",
+      "email": "tester@mobile.com",
+      "status": "Premium",
+      "joinDate": "2025-05-03",
+      "xp": 5500,
+      "lessons": 42
+    }
+  ]
+}
