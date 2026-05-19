@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.apply_payment_approval() FROM PUBLIC, anon, authenticated;
